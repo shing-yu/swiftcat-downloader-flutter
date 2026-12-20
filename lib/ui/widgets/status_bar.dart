@@ -32,10 +32,12 @@ class StatusBar extends ConsumerWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              downloadState.status,
-              style: textStyle,
-              overflow: TextOverflow.ellipsis,
+            child: SelectionArea(
+              child: Text(
+                downloadState.status,
+                style: textStyle,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ),
           if (downloadState.isDownloading)

@@ -218,7 +218,9 @@ class _BookDetailViewState extends ConsumerState<BookDetailView> {
           context: context,
           builder: (context) => AlertDialog(
             title: const Text('获取信息失败'),
-            content: Text('请检查小说ID是否正确\n${next.error}'),
+            content: SelectionArea(
+              child: Text('请检查小说ID是否正确\n${next.error}'),
+            ),
             actions: [
               TextButton(
                 child: const Text('确定'),
@@ -255,52 +257,59 @@ class _BookDetailViewState extends ConsumerState<BookDetailView> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (book.imgUrl.isNotEmpty)
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.network(
-                      book.imgUrl,
-                      width: 120,
-                      height: 160,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) =>
-                      const Icon(Icons.book, size: 120),
-                    ),
-                  ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
+            SelectionArea(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        book.title,
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                      Text(
-                        '作者: ${book.author}',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        '标签: ${book.tags}',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                      Text(
-                        '字数: ${book.wordsNum}',
-                        style: Theme.of(context).textTheme.bodySmall,
+                      if (book.imgUrl.isNotEmpty)
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.network(
+                            book.imgUrl,
+                            width: 120,
+                            height: 160,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) =>
+                            const Icon(Icons.book, size: 120),
+                          ),
+                        ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              book.title,
+                              style: Theme.of(context).textTheme.headlineSmall,
+                            ),
+                            Text(
+                              '作者: ${book.author}',
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              '标签: ${book.tags}',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                            Text(
+                              '字数: ${book.wordsNum}',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
-                ),
-              ],
+                  const SizedBox(height: 16),
+                  Text('简介', style: Theme.of(context).textTheme.titleMedium),
+                  const Divider(),
+                  Text(book.intro, style: Theme.of(context).textTheme.bodyMedium),
+                ],
+              ),
             ),
-            const SizedBox(height: 16),
-            Text('简介', style: Theme.of(context).textTheme.titleMedium),
-            const Divider(),
-            Text(book.intro, style: Theme.of(context).textTheme.bodyMedium),
             const SizedBox(height: 24),
             _buildDownloadControls(book),
           ],

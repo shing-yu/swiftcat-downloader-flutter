@@ -18,13 +18,17 @@ class SearchResultView extends ConsumerWidget {
     }
 
     if (searchState.error != null) {
-      return Center(child: Text('搜索出错: ${searchState.error}'));
+      return Center(
+        child: SelectionArea(child: Text('搜索出错: ${searchState.error}')),
+      );
     }
 
     if (searchState.searchResults.isEmpty) {
       final searchKeyword = ref.watch(searchKeywordProvider);
       if (searchKeyword.isNotEmpty) {
-        return Center(child: Text('没有找到与“$searchKeyword”相关的结果。'));
+        return Center(
+          child: SelectionArea(child: Text('没有找到与“$searchKeyword”相关的结果。')),
+        );
       }
       return const Center(child: Text('没有搜索结果。'));
     }

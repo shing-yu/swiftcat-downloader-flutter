@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import '../../providers/book_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../providers/search_provider.dart';
@@ -40,13 +41,84 @@ String? _parseBookIdInput(String input) {
   return null;
 }
 
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final searchController = TextEditingController();
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
 
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _performSearch() {
+    final rawInput = _searchController.text.trim();
+    if (rawInput.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(behavior: SnackBarBehavior.floating, content: Text('请输入小说ID、链接或关键词')),
+      );
+      return;
+    }
+
+    final String? parsedId = _parseBookIdInput(rawInput);
+
+    if (parsedId != null) {
+      if (parsedId != rawInput) {
+        _searchController.value = TextEditingValue(
+          text: parsedId,
+          selection: TextSelection.collapsed(offset: parsedId.length),
+        );
+      }
+      ref.read(bookProvider.notifier).fetchBook(parsedId);
+      ref.read(searchProvider.notifier).clearSearch();
+    } else {
+      ref.read(searchKeywordProvider.notifier).state = rawInput;
+      ref.read(searchProvider.notifier).searchBooks(rawInput);
+    }
+  }
+
+  Future<void> _pasteFromClipboard() async {
+    try {
+      final data = await Clipboard.getData(Clipboard.kTextPlain);
+      final pastedText = data?.text;
+      if (!mounted || pastedText == null || pastedText.isEmpty) {
+        return;
+      }
+
+      final value = _searchController.value;
+      final selection = value.selection;
+      final hasValidSelection =
+          selection.isValid && selection.end <= value.text.length;
+      final newText = hasValidSelection
+          ? value.text.replaceRange(selection.start, selection.end, pastedText)
+          : pastedText;
+      final newOffset = hasValidSelection
+          ? selection.start + pastedText.length
+          : pastedText.length;
+
+      _searchController.value = TextEditingValue(
+        text: newText,
+        selection: TextSelection.collapsed(offset: newOffset),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text('读取剪贴板失败: $e'),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     ref.listen<SearchState>(searchProvider, (previous, next) {
       final isMobile = MediaQuery.of(context).size.width < 600;
       if (isMobile && (previous?.isLoading ?? false) && !next.isLoading) {
@@ -73,47 +145,34 @@ class HomeScreen extends ConsumerWidget {
       }
     });
 
-    // --- 核心修改点: 重构 performSearch 方法 ---
-    void performSearch() {
-      final rawInput = searchController.text.trim();
-      if (rawInput.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(behavior: SnackBarBehavior.floating, content: Text('请输入小说ID、链接或关键词')),
-        );
-        return;
-      }
-
-      final String? parsedId = _parseBookIdInput(rawInput);
-
-      if (parsedId != null) {
-        if (parsedId != rawInput) {
-          searchController.text = parsedId;
-        }
-        ref.read(bookProvider.notifier).fetchBook(parsedId);
-        ref.read(searchProvider.notifier).clearSearch();
-      } else {
-        ref.read(searchKeywordProvider.notifier).state = rawInput;
-        ref.read(searchProvider.notifier).searchBooks(rawInput);
-      }
-    }
-
     // --- 修改点 4: 增大输入框圆角 ---
     final searchBar = Padding(
       padding: const EdgeInsets.all(16.0),
       child: TextField(
-        controller: searchController,
+        controller: _searchController,
         decoration: InputDecoration(
           labelText: '搜索',
           hintText: '输入小说ID、链接或关键词',
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(24.0),
           ),
-          suffixIcon: IconButton(
-            icon: const Icon(Icons.search),
-            onPressed: performSearch,
+          suffixIcon: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                icon: const Icon(Icons.content_paste),
+                tooltip: '粘贴',
+                onPressed: _pasteFromClipboard,
+              ),
+              IconButton(
+                icon: const Icon(Icons.search),
+                tooltip: '搜索',
+                onPressed: _performSearch,
+              ),
+            ],
           ),
         ),
-        onSubmitted: (_) => performSearch(),
+        onSubmitted: (_) => _performSearch(),
       ),
     );
 
